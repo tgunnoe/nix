@@ -1,5 +1,8 @@
 #include "nix/store/local-store.hh"
 #include "nix/store/globals.hh"
+#ifdef __APPLE__
+#  include "nix/store/darwin-codesign.hh"
+#endif
 #include "nix/util/git.hh"
 #include "nix/util/archive.hh"
 #include "nix/store/pathlocks.hh"
@@ -1114,6 +1117,18 @@ void LocalStore::addToStore(const ValidPathInfo & info, Source & source, RepairF
                 }
 
                 autoGC();
+
+#ifdef __APPLE__
+                /* On macOS, re-sign Mach-O binaries whose code signatures
+                   may have been invalidated by hash rewriting (e.g. during
+                   content-addressing). Without valid signatures, macOS will
+                   SIGKILL the binaries on Apple Silicon. Sign before
+                   canonicalisePathMetaData sets files to read-only.
+                   See: https://github.com/NixOS/nix/issues/6065 */
+                if (info.ca) {
+                    signMachOBinariesRecursively(realPath);
+                }
+#endif
 
                 canonicalisePathMetaData(realPath, {NIX_WHEN_SUPPORT_ACLS(config->getLocalSettings().ignoredAcls)});
 
