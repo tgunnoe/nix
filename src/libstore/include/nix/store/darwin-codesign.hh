@@ -51,6 +51,13 @@ void removeMachOCodeSignaturesRecursively(const std::filesystem::path & path);
  */
 void signMachOBinariesRecursively(const std::filesystem::path & path);
 
+/**
+ * Re-sign Mach-O binaries in a read-only store path.
+ * Temporarily makes files writable, signs them, then restores permissions.
+ * Used for CA paths that already exist in the store with broken signatures.
+ */
+void resignReadOnlyMachOBinaries(const std::filesystem::path & path);
+
 } // namespace nix
 
 #endif // __APPLE__

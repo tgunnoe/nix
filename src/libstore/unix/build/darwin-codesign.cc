@@ -128,6 +128,27 @@ void signMachOBinariesRecursively(const std::filesystem::path & path)
     // Skip symlinks
 }
 
+void resignReadOnlyMachOBinaries(const std::filesystem::path & path)
+{
+    auto st = maybeLstat(path.c_str());
+    if (!st)
+        return;
+
+    if (S_ISREG(st->st_mode)) {
+        if (isMachOBinary(path)) {
+            /* Make writable so codesign can modify the binary */
+            chmod(path.c_str(), st->st_mode | S_IWUSR);
+            signMachOBinary(path);
+            /* Restore original permissions */
+            chmod(path.c_str(), st->st_mode);
+        }
+    } else if (S_ISDIR(st->st_mode)) {
+        for (auto & entry : std::filesystem::directory_iterator(path)) {
+            resignReadOnlyMachOBinaries(entry.path());
+        }
+    }
+}
+
 } // namespace nix
 
 #endif // __APPLE__

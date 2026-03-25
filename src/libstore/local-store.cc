@@ -1144,6 +1144,15 @@ void LocalStore::addToStore(const ValidPathInfo & info, Source & source, RepairF
 
             outputLock.setDeletion(true);
         }
+#ifdef __APPLE__
+        else if (info.ca) {
+            /* Path already exists but may have broken Mach-O signatures
+               from a previous import without signing support. Re-sign
+               any Mach-O binaries, handling read-only store permissions. */
+            auto realPath = toRealPath(info.path);
+            resignReadOnlyMachOBinaries(realPath);
+        }
+#endif
     }
 
     // In case `cleanup` ignored an `Interrupted` exception
